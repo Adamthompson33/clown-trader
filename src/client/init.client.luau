@@ -21,6 +21,10 @@ local getKingMood = ReplicatedStorage:WaitForChild("GetKingMood")
 local getLeaderboard = ReplicatedStorage:WaitForChild("GetLeaderboard")
 local buyEgg = ReplicatedStorage:WaitForChild("BuyEgg")
 local eggResult = ReplicatedStorage:WaitForChild("EggResult")
+local jesterDance = ReplicatedStorage:WaitForChild("JesterDance")
+local jesterJoke = ReplicatedStorage:WaitForChild("JesterJoke")
+local jokeResult = ReplicatedStorage:WaitForChild("JokeResult")
+local switchJester = ReplicatedStorage:WaitForChild("SwitchJester")
 
 -- ═══ Create UI ═══
 
@@ -33,7 +37,7 @@ screenGui.Parent = player.PlayerGui
 
 local mainFrame = Instance.new("Frame")
 mainFrame.Name = "MainPanel"
-mainFrame.Size = UDim2.new(0, 300, 0, 360)
+mainFrame.Size = UDim2.new(0, 300, 0, 380)
 mainFrame.Position = UDim2.new(0, 10, 0, 10)
 mainFrame.BackgroundColor3 = Color3.fromRGB(30, 20, 40)
 mainFrame.BackgroundTransparency = 0.1
@@ -151,12 +155,23 @@ rareEggBtn.TextSize = 13
 rareEggBtn.Size = UDim2.new(0.48, -5, 0, 35)
 rareEggBtn.Position = UDim2.new(0.52, 5, 0, 205)
 
+-- ── Emote Buttons ──
+
+local danceBtn = createButton("DanceBtn", "💃 Dance", Color3.fromRGB(180, 60, 120), 245)
+danceBtn.TextSize = 13
+danceBtn.Size = UDim2.new(0.48, -5, 0, 30)
+
+local jokeBtn = createButton("JokeBtn", "😂 Joke", Color3.fromRGB(180, 140, 40), 245)
+jokeBtn.TextSize = 13
+jokeBtn.Size = UDim2.new(0.48, -5, 0, 30)
+jokeBtn.Position = UDim2.new(0.52, 5, 0, 245)
+
 -- ── Result Display ──
 
 local resultLabel = Instance.new("TextLabel")
 resultLabel.Name = "Result"
-resultLabel.Size = UDim2.new(1, -20, 0, 100)
-resultLabel.Position = UDim2.new(0, 10, 0, 248)
+resultLabel.Size = UDim2.new(1, -20, 0, 90)
+resultLabel.Position = UDim2.new(0, 10, 0, 280)
 resultLabel.BackgroundColor3 = Color3.fromRGB(40, 30, 50)
 resultLabel.BackgroundTransparency = 0.3
 resultLabel.Text = "Send your Jester on a mission!"
@@ -313,6 +328,7 @@ prevBtn.MouseButton1Click:Connect(function()
 	if cachedInventory and #cachedInventory.jesters > 1 then
 		currentJesterIndex = if currentJesterIndex <= 1 then #cachedInventory.jesters else currentJesterIndex - 1
 		displayJester(cachedInventory, currentJesterIndex)
+		switchJester:FireServer(currentJesterId)
 	end
 end)
 
@@ -320,6 +336,7 @@ nextBtn.MouseButton1Click:Connect(function()
 	if cachedInventory and #cachedInventory.jesters > 1 then
 		currentJesterIndex = if currentJesterIndex >= #cachedInventory.jesters then 1 else currentJesterIndex + 1
 		displayJester(cachedInventory, currentJesterIndex)
+		switchJester:FireServer(currentJesterId)
 	end
 end)
 
@@ -338,6 +355,19 @@ royalCourtBtn.MouseButton1Click:Connect(function()
 	royalCourtBtn.BackgroundColor3 = Color3.fromRGB(80, 80, 80)
 	resultLabel.Text = "🎭 Sending Jester to the Royal Court..."
 	doRoyalCourt:FireServer(currentJesterId)
+end)
+
+-- Emote handlers
+danceBtn.MouseButton1Click:Connect(function()
+	jesterDance:FireServer()
+end)
+
+jokeBtn.MouseButton1Click:Connect(function()
+	jesterJoke:FireServer()
+end)
+
+jokeResult.OnClientEvent:Connect(function(joke)
+	resultLabel.Text = "😂 " .. joke
 end)
 
 -- Egg purchase handlers

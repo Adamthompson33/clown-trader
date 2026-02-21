@@ -7,8 +7,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local JesterSpawner = require(script.JesterSpawner)
 local MissionSystem = require(script.MissionSystem)
 local Leaderboard = require(script.Leaderboard)
+local MapBuilder = require(script.MapBuilder)
+local JesterCompanion = require(script.JesterCompanion)
 
 print("🎪 Clown Trader server loaded!")
+
+-- Build the map
+MapBuilder.build()
 
 -- ═══ Create RemoteEvents ═══
 
@@ -37,6 +42,10 @@ getLeaderboardFunc.Parent = ReplicatedStorage
 
 local buyEggEvent = createRemote("BuyEgg")
 local eggResultEvent = createRemote("EggResult")
+local danceEvent = createRemote("JesterDance")
+local jokeEvent = createRemote("JesterJoke")
+local jokeResultEvent = createRemote("JokeResult")
+local switchJesterEvent = createRemote("SwitchJester")
 
 -- ═══ Player State ═══
 
@@ -52,10 +61,27 @@ Players.PlayerAdded:Connect(function(player: Player)
 		playerInventories[player.UserId] = inventory
 		Leaderboard.createLeaderstats(player, inventory)
 		Leaderboard.updatePlayerGold(player, inventory.gold or 0)
+
+		-- Spawn companion when character loads
+		local function spawnCompanion()
+			if #inventory.jesters > 0 then
+				task.delay(1, function()
+					JesterCompanion.spawn(player, inventory.jesters[1])
+				end)
+			end
+		end
+
+		if player.Character then
+			spawnCompanion()
+		end
+		player.CharacterAdded:Connect(function()
+			spawnCompanion()
+		end)
 	end
 end)
 
 Players.PlayerRemoving:Connect(function(player: Player)
+	JesterCompanion.despawn(player)
 	local inventory = playerInventories[player.UserId]
 	if inventory then
 		JesterSpawner.saveInventory(player, inventory)
@@ -211,6 +237,34 @@ buyEggEvent.OnServerEvent:Connect(function(player: Player, eggIndex: number)
 				.. " 🌀 Chaos:" .. newJester.stats.Chaos,
 			goldRemaining = playerInventories[player.UserId].gold,
 		})
+	end
+end)
+
+-- Emotes
+danceEvent.OnServerEvent:Connect(function(player: Player)
+	JesterCompanion.dance(player)
+end)
+
+jokeEvent.OnServerEvent:Connect(function(player: Player)
+	local inventory = playerInventories[player.UserId]
+	if not inventory or #inventory.jesters == 0 then return end
+	local jesterName = inventory.jesters[1].name
+	local joke = JesterCompanion.joke(player, jesterName)
+	if joke then
+		jokeResultEvent:FireClient(player, joke)
+	end
+end)
+
+-- Switch visible companion
+switchJesterEvent.OnServerEvent:Connect(function(player: Player, jesterId: string)
+	local inventory = playerInventories[player.UserId]
+	if not inventory then return end
+
+	for _, jester in inventory.jesters do
+		if jester.id == jesterId then
+			JesterCompanion.spawn(player, jester)
+			break
+		end
 	end
 end)
 
